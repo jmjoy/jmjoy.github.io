@@ -61,13 +61,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./public
-      - name: Install algolia cli
-        uses: algolia/setup-algolia-cli@master
-      - name: Update algolia index
-        run: jq -c '.[]' ./public/algolia.json | algolia objects import algolia -F -
-        env:
-          ALGOLIA_APPLICATION_ID: C2ET8LMPF9
-          ALGOLIA_ADMIN_API_KEY: ${{ secrets.ALGOLIA_ADMIN_KEY }}
 
   # Deployment job
   deploy:

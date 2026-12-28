@@ -30,12 +30,6 @@ sidebar = "right"
 icon_font = false
 share = ["facebook", "twitter", "linkedin", "reddit", "weibo", "qq", "weixin"]
 
-[params.algolia_search]
-enable = true
-appID = "C2ET8LMPF9"
-apiKey = "b0adabfaae28860ec6dd0d9896530884"
-indexName = "algolia"
-
 [params.footer]
 since = "2024"
 powered = true
@@ -83,10 +77,4 @@ delimiters.block = [["\\[", "\\]"], ["$$", "$$"]]
 delimiters.inline = [["\\(", "\\)"], ["$", "$"]]
 
 [outputs]
-home = ["Algolia", "HTML", "RSS", "Sitemap"]
-
-[outputFormats.Algolia]
-baseName = "algolia"
-isPlainText = true
-mediaType = "application/json"
-notAlternative = true
+home = ["HTML", "RSS", "Sitemap"]
