@@ -7,10 +7,10 @@ tags = ["Linux", "AI Agent", "权限隔离"]
 
 最近一年多，我在日常开发里越来越依赖 AI Agent。它帮我读代码、改文件、跑命令、整理资料，确实节省了大量时间。但有一个问题始终绕不过去：**Agent 在我的个人电脑上拥有的权限，和我的个人账号一样大。**
 
-我的个人环境里有办公文档、照片和视频、浏览器资料、个人私钥；编程环境里则是项目代码、构建工具和 Agent 的配置。我并不担心 AI 故意搞破坏，真正的风险很具体：
+我的个人环境里有办公文档、照片和视频、浏览器资料、SSH 密钥；编程环境里则是项目代码、构建工具和 Agent 的配置。我并不担心 AI 故意搞破坏，真正的风险很具体：
 
 - 执行清理命令时误删多媒体文件；
-- 读取 `~/.gnupg`、浏览器数据或其他敏感文件；
+- 读取 `~/.ssh`、`~/.gnupg` 或浏览器里的敏感数据；
 - 被项目里的提示词或脚本诱导，把个人文件发送到外部；
 - 某次重构或生成脚本跑偏，把不该动的东西改坏了。
 
@@ -30,7 +30,7 @@ tags = ["Linux", "AI Agent", "权限隔离"]
 
 方案里有两种身份：
 
-- `me`：我的个人账号。负责桌面、办公软件、浏览器、多媒体文件、个人私钥，也是我本人操作电脑时使用的身份。
+- `me`：我的个人账号。负责桌面、办公软件、浏览器、多媒体文件、SSH 密钥，也是我本人操作电脑时使用的身份。
 - `coding`：专门给 AI Agent 使用的账号。无头模式，不需要桌面，没有 `sudo` 权限，只拥有编程环境和项目代码。
 
 权限关系是单向的：
@@ -47,7 +47,7 @@ coding → me：禁止
 ```text
 me（个人桌面）
   ├── 办公、浏览器、多媒体
-  ├── ~/.gnupg、个人私钥
+  ├── ~/.ssh、~/.gnupg
   ├── 属于 coding 组，可直接读写代码
   └── OpenCode 桌面客户端（只做 UI）
           │ OpenCode 原生协议 / 127.0.0.1:49375
@@ -164,16 +164,25 @@ sudo chmod 2770 /home/coding
 
 `2770` 表示属主和属组可读写执行，其他用户无权限；最高位的 `2` 是 setgid，新文件会自动继承 `coding` 组。
 
-给已有文件补上组读写权限。这里跳过隐藏目录和隐藏文件（例如工具配置和密钥目录），避免破坏这些工具对权限的严格要求：
+给已有文件补上组读写权限。这里跳过 `.ssh` 和 `.gnupg`，避免破坏 SSH/GPG 对权限的严格要求：
 
 ```bash
-sudo find /home/coding -mindepth 1 \
-  -path '/home/coding/.*' -prune -o \
+sudo find /home/coding \
+  \( -path '/home/coding/.ssh' -o -path '/home/coding/.gnupg' \) -prune -o \
   -exec chmod g+rwX {} +
 
-sudo find /home/coding -mindepth 1 -type d \
-  ! -path '/home/coding/.*' \
+sudo find /home/coding -type d \
+  ! -path '/home/coding/.ssh*' \
+  ! -path '/home/coding/.gnupg*' \
   -exec chmod g+s {} +
+```
+
+保持 SSH 目录的严格权限：
+
+```bash
+sudo chmod 700 /home/coding/.ssh 2>/dev/null || true
+sudo chmod 600 /home/coding/.ssh/authorized_keys 2>/dev/null || true
+sudo chmod 600 /home/coding/.ssh/id_* 2>/dev/null || true
 ```
 
 ### 3.3 设置 umask
@@ -239,20 +248,20 @@ stat -c '%A %a %U %G %n' /home/coding /home/coding/所在子目录
 
 ```bash
 sudo chgrp -R coding /home/coding
-sudo find /home/coding -mindepth 1 \
-  -path '/home/coding/.*' -prune -o \
+sudo find /home/coding \
+  \( -path '/home/coding/.ssh' -o -path '/home/coding/.gnupg' \) -prune -o \
   -exec chmod g+rwX {} +
 ```
 
 ---
 
-## 四、OpenCode 桌面版：不需要额外的远程登录
+## 四、OpenCode 桌面版：不需要 SSH
 
 这是整个方案里让我最满意的一点。
 
-一开始我准备给 OpenCode 桌面版单独搭一套远程连接通道，让桌面端连接到 `coding`。但仔细看了 OpenCode 的架构后，发现完全不需要：**OpenCode 本身就是客户端-服务端架构，自带连接协议和配对认证。** 会话、插件、权限和工具执行都在后台 Server 里完成；桌面版只是一个客户端。
+一开始我准备让 OpenCode 桌面版通过 SSH 连接 `coding`。但仔细看了 OpenCode 的架构后，发现完全不需要：**OpenCode 本身就是客户端-服务端架构，自带连接协议和配对认证。** 会话、插件、权限和工具执行都在后台 Server 里完成；桌面版只是一个客户端。
 
-而 Linux 的 `127.0.0.1` 是**按主机隔离，而不是按用户隔离**的。也就是说，`coding` 的 OpenCode Server 监听 `127.0.0.1` 后，`me` 的桌面客户端可以直接连接，不需要额外的守护进程，不需要端口转发，也不需要把服务暴露到 `0.0.0.0`。
+而 Linux 的 `127.0.0.1` 是**按主机隔离，而不是按用户隔离**的。也就是说，`coding` 的 OpenCode Server 监听 `127.0.0.1` 后，`me` 的桌面客户端可以直接连接，不需要 `sshd`，不需要端口转发，也不需要把服务暴露到 `0.0.0.0`。
 
 ### 4.1 以 `coding` 身份启动 Server
 
@@ -324,11 +333,15 @@ opencode service set password '一个足够长的随机密码'
 opencode service start
 ```
 
-### 4.3 不需要额外开放端口
+### 4.3 SSH 不是必需的
 
-既然在同一台机器上使用 OpenCode 原生协议，就不需要再启动额外服务或开放端口。只需要确认 Server 监听在回环地址即可。
+既然在同一台机器上使用 OpenCode 原生协议，就不需要再启动 `sshd`。如果之前只是为了这件事才开的 SSH，可以直接关闭：
 
-如果以后确实需要从其他机器访问，再使用 WireGuard、Tailscale 等私有网络，不要把 OpenCode 端口直接暴露到公网。
+```bash
+sudo systemctl disable --now ssh.socket ssh.service
+```
+
+如果以后确实需要从其他机器访问，再用 WireGuard、Tailscale 或 SSH 隧道，不要把 OpenCode 端口直接暴露到公网。
 
 ---
 
@@ -459,15 +472,15 @@ sudo -iu coding podman info
 
 ### 它解决得很好的问题
 
-- AI 无法读取 `/home/me` 下的个人文件、个人私钥和浏览器数据；
+- AI 无法读取 `/home/me` 下的个人文件、SSH 密钥和浏览器数据；
 - AI 在个人账号权限下无法执行任何操作；
 - `me` 可以方便地读写项目文件，不需要每次都通过 `sudo` 看代码；
-- OpenCode 桌面端保留原生体验，不需要额外的远程登录配置；
+- OpenCode 桌面端保留原生体验，不需要额外的 SSH 配置；
 - rootless Docker 满足日常容器开发需求，又不会给 `coding` root 权限。
 
 ### 它不能替代的东西
 
-- **共享内核**：两个用户仍然运行在同一个内核上，面对真正的内核漏洞，它不是 VM 级别的隔离。如果 Agent 会执行高度不可信的代码，可以把 `coding` 放进虚拟机或独立机器，桌面端继续通过原生协议或私有网络连接。
+- **共享内核**：两个用户仍然运行在同一个内核上，面对真正的内核漏洞，它不是 VM 级别的隔离。如果 Agent 会执行高度不可信的代码，可以把 `coding` 放进虚拟机或独立机器，桌面端继续通过原生协议或 SSH 隧道连接。
 - **localhost 是共享的**：`me` 在本机启动的服务，`coding` 也能访问；反过来也一样。本机服务该加认证的还是要加认证。
 - **网络隔离**：用户隔离不会限制网络。`coding` 仍然可以访问局域网和公网；如果在意 NAS、路由器等内网资源，需要额外的防火墙规则或网络命名空间。
 - **不要执行 AI 写的代码**：`me` 可以直接编辑 `coding` 的文件，但不要把 AI 生成的脚本、构建命令或测试直接用 `me` 身份运行。代码执行仍然应该留在 `coding` 或 rootless 容器里。
@@ -483,7 +496,7 @@ sudo -iu coding podman info
 
 - 不需要维护复杂的挂载规则；
 - 不需要给每个项目单独配置沙箱；
-- 不需要为了让桌面工具连上远程环境而额外维护远程连接；
+- 不需要为了让桌面工具连上远程环境而额外维护 SSH；
 - 不需要改变已有的编辑器和命令行工作流。
 
 **最好的安全方案，往往是那个你真的愿意一直用下去的方案。** 对我来说，这次做减法的结果，反而比之前所有复杂的沙箱都更稳定、更顺手。
