@@ -1,0 +1,251 @@
+.site-search .popup {
+  visibility: hidden;
+  position: fixed;
+  top: 10%;
+  left: 50%;
+  width: 700px;
+  max-height: 80%;
+  margin-left: -350px;
+  background: var(--color-wrap, #fff);
+  color: var(--grey-9, #888);
+  z-index: 9999;
+  border-radius: 10px;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: 0.3s;
+  box-shadow: 0 0 10px var(--color-meta-shadow, rgba(0, 0, 0, 0.15));
+}
+
+.site-search .popup.show {
+  visibility: visible;
+  opacity: 1;
+  transform: scale(1);
+}
+
+@media screen and (max-width: 767px) {
+  .site-search .popup {
+    top: 0;
+    left: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+}
+
+@media screen and (min-width: 768px) {
+  .site-search .popup {
+    min-height: 350px;
+  }
+}
+
+.site-search .reimu-popup {
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-search .popup-btn-close {
+  color: var(--red-1, #ff5252);
+  font: 20px bold;
+  padding-left: 8px;
+  transition: 0.3s;
+}
+
+.site-search .popup-btn-close:hover {
+  opacity: 0.8;
+}
+
+.site-search .reimu-search {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--grey-9, #888);
+  flex-shrink: 0;
+}
+
+.site-search .reimu-search-input-icon {
+  display: inline-block;
+  width: 20px;
+  font-size: 18px;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+.site-search #reimu-search-input {
+  flex: 1;
+}
+
+.site-search #reimu-search-input input {
+  width: 100%;
+  outline: none;
+  border: none;
+  background: transparent;
+  color: var(--grey-7, #444);
+  font-size: 16px;
+  vertical-align: middle;
+  font-family: inherit;
+  margin: 0;
+  padding: 0;
+}
+
+.site-search #reimu-search-input input::placeholder {
+  color: var(--grey-9, #888);
+  opacity: 0.8;
+}
+
+.site-search #reimu-search-input input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.site-search .reimu-results {
+  position: relative;
+  overflow: auto;
+  padding: 16px 32px;
+  box-sizing: border-box;
+}
+
+.site-search #reimu-stats {
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--grey-9, #888);
+}
+
+.site-search .pf-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.site-search .pf-powered a {
+  color: var(--grey-9, #888);
+  text-decoration: none;
+  font-size: 12px;
+}
+
+.site-search .pf-powered a:hover {
+  color: var(--red-1, #ff5252);
+}
+
+.site-search #reimu-stats hr {
+  margin: 16px 0 8px 0;
+  border: none;
+  height: 1px;
+  background: var(--grey-9, #888);
+  opacity: 0.4;
+}
+
+.site-search #reimu-hits {
+  margin-top: 12px;
+}
+
+.site-search .pf-hit-item {
+  margin-bottom: 6px;
+}
+
+.site-search .pf-hit-link {
+  display: block;
+  text-decoration: none;
+  color: var(--color-default, #444);
+  padding: 10px 12px;
+  border-radius: 8px;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+
+.site-search .pf-hit-link:hover,
+.site-search .pf-hit-link:focus {
+  background: var(--red-6, #fff7f7);
+  box-shadow: 0 0 8px var(--color-meta-shadow, rgba(255, 82, 82, 0.25));
+  outline: none;
+}
+
+.site-search .pf-hit-title {
+  color: var(--red-1, #ff5252);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+
+.site-search .pf-hit-excerpt {
+  color: var(--color-default, #444);
+  font-size: 14px;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.site-search .pf-hit-excerpt mark {
+  background: var(--red-1, #ff5252);
+  color: #fff;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.site-search .reimu-pagination {
+  margin: 8px auto;
+  text-align: center;
+  color: var(--grey-9, #888);
+  overflow: hidden;
+}
+
+.site-search .reimu-pagination a {
+  padding: 10px 16px;
+  color: var(--grey-9, #888);
+  text-decoration: none;
+  transition: 0.2s;
+  cursor: pointer;
+}
+
+.site-search .reimu-pagination a:hover,
+.site-search .reimu-pagination a:focus {
+  background: var(--red-2, #ff7c7c);
+  box-shadow: var(--shadow-red-6-shadow);
+  color: #fff;
+}
+
+.site-search .reimu-pagination .pagination-item {
+  display: inline-block;
+}
+
+.site-search .reimu-pagination .page-number {
+  display: inline-block;
+  border-radius: 8px;
+  margin: 6px;
+}
+
+.site-search .reimu-pagination .current .page-number {
+  color: #fff;
+  background: var(--red-1, #ff5252);
+  font-weight: bold;
+  box-shadow: var(--shadow-red-6-shadow);
+}
+
+.site-search .reimu-pagination .disabled-item {
+  display: none;
+}
+
+.site-search .reimu-bg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.site-search #reimu-hits-empty {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--grey-9, #888);
+  padding: 12px 0;
+}

@@ -64,6 +64,10 @@ github = "https://github.com/jmjoy"
 [params.article_copyright]
 enable = true
 
+[params.injector]
+head_end = '<link rel="stylesheet" href="/search/pagefind-search.css">'
+body_end = '<script src="/search/pagefind-search.js" defer></script>'
+
 [params.material_theme]
 enable = true
 

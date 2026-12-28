@@ -1,0 +1,9 @@
+{{- define "main" -}}
+  {{- if in .Site.Params.mainSections .Type -}}
+    <div data-pagefind-body>
+      {{- partial "article.html" . -}}
+    </div>
+  {{- else -}}
+    {{- partial "article.html" . -}}
+  {{- end -}}
+{{- end -}}
