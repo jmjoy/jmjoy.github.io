@@ -206,7 +206,97 @@ UMask=0002
 
 桌面 GUI 编辑器通常不会读取 `.bashrc`。如果编辑器是从桌面图标启动的，需要确保桌面登录会话本身也使用 `umask 002`，例如通过 `pam_umask` 或 `/etc/login.defs` 配置；也可以从已经设置好 umask 的终端启动编辑器。
 
-### 3.4 验证
+### 3.4 用默认 ACL 兜底
+
+`umask` 是进程级设置。桌面 GUI 编辑器、后台服务，甚至另一个用户启动的进程，未必都使用 `002`。如果希望目录本身就能约束新建对象的权限，可以给目录设置 **default ACL**。ACL 保存在文件系统上，会随目录继承，不依赖创建者的 shell 配置。
+
+以 `/home/coding/Projects` 为例：
+
+```bash
+# 可选：先统一现有文件和目录的权限
+sudo setfacl -R -m u::rwX,g::rwX,m::rwX,o::--- /home/coding/Projects
+
+# 只给目录设置默认 ACL，之后新建的文件和子目录都会继承
+sudo find /home/coding/Projects -type d \
+  -exec setfacl -m d:u::rwX,d:g::rwX,d:m::rwX,d:o::--- {} +
+```
+
+各参数含义：
+
+- `u::rwX`：owner 为 `rwX`；
+- `g::rwX`：所属组为 `rwX`；
+- `m::rwX`：ACL mask，限制命名用户、命名组以及所属组条目的实际有效权限；
+- `o::---`：其他用户无权限；
+- `d:`：default ACL，只对之后新建的对象生效；默认 ACL 必须设置在目录上。
+
+`X` 不是 ACL 中实际保存的权限位，而是 `setfacl` / `chmod` 的符号写法：目标如果是目录，或者原本已有执行位，就按 `x` 处理，否则按 `-` 处理。因此 `getfacl` 看到的是计算后的 `rwx` 或 `rw-`，不会看到字面上的 `X`。给目录设置 default ACL 时，`X` 会按目录处理为 `x`；但之后新建的普通文件仍会结合创建时的 mode（常见为 `0666`）去掉执行位，最终得到 `rw-`，新目录则得到 `rwx`。
+
+默认 ACL 只负责权限，不负责属主和属组：
+
+- 所属组仍然靠目录的 setgid 位继承 `coding`；
+- owner 永远是创建进程的用户，不能用 ACL 强制改成 `coding`。
+
+查看默认 ACL：
+
+```bash
+getfacl /home/coding/Projects
+```
+
+类似：
+
+```text
+# file: /home/coding/Projects
+# owner: coding
+# group: coding
+# flags: -s-
+user::rwx
+group::rwx
+mask::rwx
+other::---
+default:user::rwx
+default:group::rwx
+default:mask::rwx
+default:other::---
+```
+
+新建目录和文件验证：
+
+```bash
+cd /home/coding/Projects
+mkdir acl-demo
+touch acl-demo/test.txt
+
+ls -ld acl-demo
+ls -l acl-demo/test.txt
+
+getfacl acl-demo
+getfacl acl-demo/test.txt
+```
+
+预期结果类似：
+
+```text
+drwxrws---+ ... jmjoy coding ... acl-demo
+-rw-rw----+ ... jmjoy coding ... acl-demo/test.txt
+```
+
+```text
+# file: acl-demo/test.txt
+# owner: jmjoy
+# group: coding
+user::rw-
+group::rwx                      #effective:rw-
+mask::rw-
+other::---
+```
+
+`ls -l` 权限末尾的 `+` 表示存在扩展 ACL；目录权限中的 `s` 表示 setgid 已生效。文件里的 `group::rwx #effective:rw-` 也是正常的：`mask::rw-` 把组的有效权限限制为了 `rw-`。
+
+需要注意，default ACL 只能在创建进程请求的 mode 范围内生效。如果程序使用 `0600` 创建文件，即使有 default ACL，组也不会凭空获得写权限。不过常见的文件创建方式使用 `0666`，此时默认 ACL 会稳定得到 owner 和 group 均为 `rw-` 的普通文件。
+
+另外，目录设置了 default ACL 后，Linux 下新建对象的权限主要由 default ACL 和创建 mode 决定，不再依赖 `umask`；保留 `umask 002` 作为没有默认 ACL 时的兜底仍然更稳妥。
+
+### 3.5 验证
 
 `coding` 创建文件，`me` 写入：
 
